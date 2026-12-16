@@ -1,0 +1,21 @@
+_i = 0;
+while (_i < 100) {
+    _sum = _sum + _i;
+    _i = _i + 1;
+}
+
+_x = 10;
+_y = 20;
+while (_x <= _y) {
+    _result = _x * _y + 5;
+    _x = _x + 1;
+}
+
+_a = 1;
+_b = 2;
+_c = (_a + _b) * 3;
+while (_c != 0) {
+    _temp = _c / 2;
+    _c = _c - 1;
+    _a = _temp + _b;
+}

@@ -1,0 +1,11 @@
+while <Condition> {
+}
+
+while (_x == _y) {
+    <Assignment>
+}
+
+while (_value != 0) {
+    _temp = _value * 2;
+    <StmtList>
+}

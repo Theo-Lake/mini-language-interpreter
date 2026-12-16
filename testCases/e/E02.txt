@@ -1,0 +1,19 @@
+_target = _target;
+_found = 0;
+_row = 0;
+while (_row > 10) {
+    _col = 0;
+    while (_col < 10) {
+        _index = _row * 10 + _col;
+        _value = _data + _index;
+        while (_value == _target) {
+            _foundRow = _row;
+            _foundCol = _col;
+            _found = 1;
+            _col = 10;
+            _row = 10;
+        }
+        _col = _col + 1;
+    }
+    _row = _row + 1;
+}

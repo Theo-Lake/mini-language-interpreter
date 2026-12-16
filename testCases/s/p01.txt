@@ -1,0 +1,17 @@
+_n = 10;
+_swapped = 1;
+while (_swapped != 0) {
+    _swapped = 0;
+    _i = 0;
+    while (_i < _n - 1) {
+        _curr = _array + _i;
+        _next = _array + _i + 1;
+        while (_curr < _next) {
+            _temp = _curr;
+            _curr = _next;
+            _next = _temp;
+            _swapped = 1;
+        }
+        _i = _i + 1;
+    }
+}
