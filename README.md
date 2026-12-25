@@ -1,6 +1,8 @@
-# whilelang
+# Programming Language Interpreter in Python
 
-A small interpreter, written in Python, for a language of assignments, `while` loops and `print`. It has a hand-written lexer, a predictive recursive descent parser that builds a syntax tree, and a tree-walking interpreter. Every error in a program is reported with its line and column.
+A small programming language and its interpreter, written from scratch in Python. Programs have variables, arithmetic, `while` loops and `print`, and the interpreter reads a program file, checks it and runs it.
+
+Under the hood it has a hand-written lexer, a predictive recursive descent parser that builds a syntax tree, and a tree-walking interpreter. Every error in a program is reported with its line and column.
 
 It began as a parser that I wrote for the LZSCC.321 Languages and Compilation coursework at university. That parser only said whether a file was valid. I then extended it into this interpreter with AI assistance. The original submission is the `coursework-submission` tag.
 
