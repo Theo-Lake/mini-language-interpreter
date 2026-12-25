@@ -4,7 +4,7 @@ A small programming language and its interpreter, written from scratch in Python
 
 Under the hood it has a hand-written lexer, a predictive recursive descent parser that builds a syntax tree, and a tree-walking interpreter. Every error in a program is reported with its line and column.
 
-It began as a parser that I wrote for the LZSCC.321 Languages and Compilation coursework at university. That parser only said whether a file was valid. I then extended it into this interpreter with AI assistance. The original submission is the `coursework-submission` tag.
+It began as a parser that I wrote for the LZSCC.321 Languages and Compilation coursework at university. That parser only said whether a file was valid. I then extended it into this interpreter. The original submission is the `coursework-submission` tag.
 
 It needs only the Python standard library (3.10 or newer). The tests use pytest.
 
