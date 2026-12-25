@@ -1,43 +1,131 @@
-# Predictive-Recursive-Descent-Parser
+# Mini Language Interpreter
 
-A predictive recursive descent parser, written in Python, for a small language of assignments and `while` loops. It was written for the LZSCC.321 Languages and Compilation coursework.
+[![tests](https://github.com/Theo-Lake/mini-language-interpreter/actions/workflows/tests.yml/badge.svg)](https://github.com/Theo-Lake/mini-language-interpreter/actions/workflows/tests.yml)
 
-Given a source file, the parser either:
+A small programming language built from scratch in Python, with a hand-written lexer, a predictive recursive descent parser and a tree-walking interpreter.
 
-- prints `ok` if the file is a **sentence** of the language, or
-- prints an error message giving the line number and the reason the file isn't a sentence, then exits with status 1.
+Programs have variables, arithmetic, `while` loops and `print`. The interpreter reads a program file, checks it and runs it, and reports every error with its line and column.
 
-It only recognises the input: it doesn't build a parse tree or run the program.
+It began as a parser that I wrote for the LZSCC.321 Languages and Compilation coursework at university. That parser only said whether a file was valid. I then extended it into this interpreter. The original submission is the `coursework-submission` tag.
 
-## How to run
+It needs only the Python standard library (3.10 or newer). The tests use pytest.
+
+## Demo
+
+```console
+$ cat examples/fibonacci.wl
+_a = 0;
+_b = 1;
+_count = 0;
+while (_count < 10) {
+    print(_a);
+    _next = _a + _b;
+    _a = _b;
+    _b = _next;
+    _count = _count + 1;
+}
+
+$ python3 -m whilelang examples/fibonacci.wl
+0
+1
+1
+2
+3
+5
+8
+13
+21
+34
+```
+
+Errors point to the exact place in the program:
+
+```console
+$ cat examples/undefined_variable.wl
+_total = 0;
+_i = 1;
+while (_i <= 4) {
+    _total = _total + _i;
+    _i = _i + 1;
+}
+print(_total / _zero);
+
+$ python3 -m whilelang examples/undefined_variable.wl
+Runtime error on line 7, column 16: variable '_zero' is used before it is assigned
+
+$ python3 -m whilelang --check examples/undefined_variable.wl
+ok
+
+$ python3 -m whilelang --check testCases/e/E02.txt
+Syntax error on line 4, column 13: unexpected character '>'
+```
+
+`--ast` prints the syntax tree. The tree shows that `*` is applied before `+`:
+
+```console
+$ cat examples/precedence.wl
+_x = 1 + 2 * 3;
+print(_x);
+
+$ python3 -m whilelang --ast examples/precedence.wl
+Program
+  Assign _x
+    BinaryOp +
+      Number 1
+      BinaryOp *
+        Number 2
+        Number 3
+  Print
+    Variable _x
+```
+
+## Usage
 
 ```
-python3 solution.py <sourceFile>
+python3 -m whilelang program.wl           # run the program
+python3 -m whilelang --check program.wl   # only check it: prints "ok" or an error
+python3 -m whilelang --ast program.wl     # print the syntax tree
 ```
 
-For example:
+The exit status is 0 on success and 1 on any error. Error messages go to standard error. Pressing Ctrl+C stops an endless loop with the message `Interrupted` (exit status 130).
+
+`pip install .` also installs a `whilelang` command that does the same thing.
+
+The [`examples`](examples) folder has three programs: `factorial.wl` (20!), `fibonacci.wl` (the first 10 Fibonacci numbers) and `primes.wl` (the primes below 30). It also has the two demo programs above: `undefined_variable.wl` and `precedence.wl`.
+
+To run the tests:
 
 ```
-python3 solution.py testCases/s/p00.txt
+python3 -m pip install pytest
+python3 -m pytest
 ```
 
-To run all the test cases:
+GitHub Actions runs the tests on Python 3.10, 3.11, 3.12 and 3.13.
+
+## The language
 
 ```
-for f in testCases/s/*.txt testCases/e/*.txt; do echo "== $f"; python3 solution.py "$f"; done
+_n = 5;                      variables start with "_" and need no declaration
+_x = (_n + 1) * -2.5;        + - * /, brackets, signed and decimal numbers
+while (_x < 0) {             conditions compare with == != < <=
+    _x = _x + 1;
+    print(_x);
+}
+while (0 < 1) { break; }     break leaves the innermost loop
 ```
 
-No packages need to be installed. The file only uses `sys` and `tokenize` from the standard library.
+Whitespace and indentation are ignored. Numbers are written like `10` or `10.3`. A `+` or `-` sign is only allowed directly before a number, so `-5` and `1 - -5` are valid, but `-_x` and `--5` are not.
 
-## Grammar
+### Grammar
 
-The coursework grammar, in BNF:
+This is the coursework grammar in BNF. The only addition is the `<Print>` statement.
 
 ```
 <StmtList>   ::= <Stmt> <StmtList> | ""
-<Stmt>       ::= <Assignment> | <WhileLoop> | "break" ";"
+<Stmt>       ::= <Assignment> | <WhileLoop> | "break" ";" | <Print>
 <Assignment> ::= <Identifier> "=" <Expr> ";"
 <WhileLoop>  ::= "while" "(" <Condition> ")" "{" <StmtList> "}"
+<Print>      ::= "print" "(" <Expr> ")" ";"
 <Condition>  ::= <Expr> <RelOp> <Expr>
 <RelOp>      ::= "==" | "!=" | "<" | "<="
 <Expr>       ::= <Term> <ExprTail>
@@ -50,75 +138,37 @@ The coursework grammar, in BNF:
 <Sign>       ::= "+" | "-"
 ```
 
-- **AlphaNum**: a non-empty string of letters and/or digits, so identifiers look like `_count` or `_x1`.
-- **Digits**: an unsigned number, e.g. `10`, `10.3`.
+`<AlphaNum>` is one or more ASCII letters or digits. `<Digits>` is a number such as `10` or `10.3`.
 
-### How the code implements it
+## Design
 
-The tail rules (`ExprTail`, `TermTail`) and `StmtList` repeat, so the code writes them as `while` loops. In EBNF, where `{ ... }` means "zero or more times" and `[ ... ]` means "optional":
+The program goes through four stages:
 
 ```
-StmtList -> { Stmt }
-Expr     -> Term { ('+' | '-') Term }
-Term     -> Factor { ('*' | '/') Factor }
-Factor   -> Identifier | Number | '(' Expr ')'
-Number   -> [ '+' | '-' ] Digits
+source text --lexer--> tokens --parser--> syntax tree --interpreter--> output
 ```
 
-`ExprTail` has two alternatives that both start with `+` (`"+" <Term> <ExprTail>` and `"+" <Expr>`), so the grammar isn't LL(1) as written. Both alternatives produce the same strings, so they are merged into a single loop in `parseExpr`.
-
-A sign is only allowed directly before a number, so `-111` and `1 - -1` are valid but `--5`, `-_x` and `-(1)` are not.
-
-Operator precedence comes from the layering. `Term` handles `*` and `/` before `Expr` sees `+` and `-`, so `_x * _y + 5` is read as `(_x * _y) + 5`.
-
-## How it works
-
-1. **Tokenizing.** Python's `tokenize` module splits the file into tokens. Whitespace, newline and indentation tokens are dropped. The line number of each token is kept for error messages, and an `end of file` marker is added at the end.
-2. **Nonterminal scan.** Before parsing, every token is checked for a `<`, a nonterminal name and a `>` (the tokenizer splits `<Stmt>` into those three tokens). If one is found, the input is reported as a sentential form. This has to happen before parsing, because during parsing the `<` could be read as the less-than operator.
-3. **Parsing.** Each grammar rule has its own function (`parseStmt`, `parseWhileLoop`, `parseExpr`, …). Each function reads its rule from left to right:
-   - for a terminal, it calls `expect(...)`, which checks the token and moves past it;
-   - for a nonterminal, it calls that rule's function.
-4. **Prediction.** The parser chooses which rule to apply by looking only at the next token (one token of lookahead), so it never backtracks. For example, in `parseStmt`:
-   - `_` starts an assignment;
-   - `while` starts a loop;
-   - `break` starts a break statement.
-
-## Error messages
-
-The parser stops at the first error it finds.
-
-| Problem | Example message |
+| File | Role |
 |---|---|
-| Unexpected token | `Error on line 4: expected ==, !=, < or <= but found >` |
-| Missing `;` at the end of the file | `Error on line 1: expected ; but found end of file` |
-| Sign not followed by a number | `Error on line 1: expected a number after the sign but found -` |
-| Nonterminal in the input (a sentential form) | `Error on line 1: found nonterminal <Condition>, so this is a sentential form, not a sentence` |
-| Unbalanced brackets | `Error: brackets are not balanced: a '(' or '{' is never closed, or a ')' or '}' has no opening partner` |
+| [`whilelang/lexer.py`](whilelang/lexer.py) | Reads the text one character at a time and makes a list of tokens. Each token records its line and column. |
+| [`whilelang/parser.py`](whilelang/parser.py) | Checks that brackets are balanced, then parses the tokens into a tree, with one method per grammar rule. |
+| [`whilelang/nodes.py`](whilelang/nodes.py) | Defines the tree's node types as dataclasses, and the `--ast` printer. |
+| [`whilelang/interpreter.py`](whilelang/interpreter.py) | Runs the tree by walking it recursively. |
+| [`whilelang/errors.py`](whilelang/errors.py) | Defines the error classes, which carry a line and column. |
+| [`whilelang/cli.py`](whilelang/cli.py) | Handles the command line. It is the only place that catches errors and prints them. |
 
-## Test cases
+The main design decisions:
 
-| Folder | Expected result | Files |
-|---|---|---|
-| `testCases/s/` | `ok` | `p00.txt`, `p01.txt`, `p02.txt` |
-| `testCases/e/` | an error message | `E00.txt`, `E01.txt`, `E02.txt` |
+- **A hand-written lexer.** The coursework used Python's `tokenize` module. It applied Python's indentation rules to this language, and it could not say where an unbalanced bracket was. The new lexer is a short loop with no such problems.
+- **One token of lookahead, no backtracking.** Every alternative in the grammar starts with a different token, so the parser always knows which rule to use by looking at the next token. `ExprTail` has two alternatives that both start with `+`, but they produce the same strings. So `Expr` and `Term` are written as loops, which also makes `1 - 2 - 3` mean `(1 - 2) - 3`.
+- **Precedence comes from the grammar.** `Term` handles `*` and `/` before `Expr` sees `+` and `-`.
+- **Errors are found as early as possible.** `break` outside a loop is rejected by the parser, so `--check` reports it without running the program. Undefined variables and division by zero can only be found while the program runs.
+- **`break` is a return value, not an exception.** Running a statement returns `True` when it reaches `break`. The loop that runs the statements stops there, and the nearest `while` loop ends.
+- **No Python tracebacks.** All errors in a program are `LangError` exceptions. The command line catches them, as well as unreadable files, programs nested too deeply and Ctrl+C, and prints a single line.
 
-Expected errors:
+## Limitations
 
-- **E00, E01**: contain nonterminals (`<Condition>`, `<Stmt>`), so they are sentential forms, not sentences.
-- **E02**: uses `>` on line 4, which isn't a relational operator in this grammar.
-
-Tested on Python 3.9.6 (macOS) and Python 3.10.12 (Linux), with the same results.
-
-## Known limitations
-
-Most of these come from using Python's tokenizer for a language that isn't Python.
-
-- **Indentation outside `{ }`.** Python's tokenizer applies Python's indentation rules to statements that aren't inside brackets. So a file whose top-level lines are indented inconsistently is rejected with an indentation error, even though this grammar ignores whitespace. Indentation inside `{ }` isn't affected.
-- **Bracket errors have no line number.** Unbalanced brackets are found by the tokenizer before parsing starts, so the message can't say which bracket is wrong. An unclosed `"""` also gets this message.
-- **Backslash at the end of a line.** The tokenizer treats it as a line continuation and drops it, so it is accepted.
-- **Numbers.** `.5` and `1.` are accepted. `1e5` and numbers with leading zeros, such as `05`, are rejected.
-- **Names.** `_a_b` is rejected, because `_` isn't a letter or digit. Non-English letters and digits are accepted.
-- **Only the first error is reported.** There is no error recovery.
-- **Very deep nesting.** Around 330 nested brackets exceed Python's recursion limit.
-- **`break` outside a loop.** `break` is accepted anywhere a statement can appear, including outside a loop. The grammar allows this, and rejecting it would be a check on meaning rather than on syntax.
-- **Python 3.12+.** Not tested. `tokenize` was rewritten in 3.12, so the tokenizer-level messages may differ there.
+- **Small language.** There is no `if`, no `>` or `>=`, no `and`/`or`, no strings and no functions. An `if` can be written as a loop that ends with `break`, as in [`examples/primes.wl`](examples/primes.wl).
+- **Only the first error is reported.** The parser stops at the first mistake and does not try to recover. A bad character is reported before any grammar error, because the whole file is turned into tokens before parsing starts.
+- **Numbers are Python numbers.** Integers have no size limit, but `/` always gives a float (`7 / 2` is `3.5`, `6 / 3` is `2.0`), and floats have rounding errors (`0.1 + 0.2` prints `0.30000000000000004`).
+- **Nesting depth.** The parser and the interpreter use recursion, so about 330 levels of nested brackets or loops reach Python's recursion limit. This is reported as `Error: the program is nested too deeply` rather than crashing.
