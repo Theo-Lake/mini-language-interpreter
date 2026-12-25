@@ -1,7 +1,7 @@
 [project]
-name = "whilelang"
+name = "mini-language-interpreter"
 version = "1.0.0"
-description = "A small interpreter built on a predictive recursive descent parser"
+description = "A small programming language built from scratch in Python, with a hand-written lexer, a predictive recursive descent parser and a tree-walking interpreter"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []

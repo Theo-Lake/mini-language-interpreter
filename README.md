@@ -1,10 +1,10 @@
-# Programming Language Interpreter in Python
+# Mini Language Interpreter
 
-[![tests](https://github.com/Theo-Lake/Predictive-Recursive-Descent-Parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Theo-Lake/Predictive-Recursive-Descent-Parser/actions/workflows/tests.yml)
+[![tests](https://github.com/Theo-Lake/mini-language-interpreter/actions/workflows/tests.yml/badge.svg)](https://github.com/Theo-Lake/mini-language-interpreter/actions/workflows/tests.yml)
 
-A small programming language and its interpreter, written from scratch in Python. Programs have variables, arithmetic, `while` loops and `print`, and the interpreter reads a program file, checks it and runs it.
+A small programming language built from scratch in Python, with a hand-written lexer, a predictive recursive descent parser and a tree-walking interpreter.
 
-Under the hood it has a hand-written lexer, a predictive recursive descent parser that builds a syntax tree, and a tree-walking interpreter. Every error in a program is reported with its line and column.
+Programs have variables, arithmetic, `while` loops and `print`. The interpreter reads a program file, checks it and runs it, and reports every error with its line and column.
 
 It began as a parser that I wrote for the LZSCC.321 Languages and Compilation coursework at university. That parser only said whether a file was valid. I then extended it into this interpreter. The original submission is the `coursework-submission` tag.
 
