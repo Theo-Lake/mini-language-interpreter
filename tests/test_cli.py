@@ -114,6 +114,27 @@ def test_examples(name: str, output: str, capsys: pytest.CaptureFixture[str]) ->
     assert capsys.readouterr().out == output
 
 
+def test_readme_demo_runtime_error(capsys: pytest.CaptureFixture[str]) -> None:
+    path = str(EXAMPLES / "undefined_variable.wl")
+    assert main([path]) == 1
+    assert capsys.readouterr().err == (
+        "Runtime error on line 7, column 16: variable '_zero' is used before it is assigned\n"
+    )
+    assert main(["--check", path]) == 0
+    assert capsys.readouterr().out == "ok\n"
+
+
+def test_readme_demo_precedence(capsys: pytest.CaptureFixture[str]) -> None:
+    path = str(EXAMPLES / "precedence.wl")
+    assert main([path]) == 0
+    assert capsys.readouterr().out == "7\n"
+    assert main(["--ast", path]) == 0
+    assert capsys.readouterr().out == (
+        "Program\n  Assign _x\n    BinaryOp +\n      Number 1\n      BinaryOp *\n"
+        "        Number 2\n        Number 3\n  Print\n    Variable _x\n"
+    )
+
+
 def test_python_dash_m_runs_the_package() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "whilelang", str(EXAMPLES / "factorial.wl")],

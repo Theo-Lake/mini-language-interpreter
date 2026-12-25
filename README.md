@@ -1,5 +1,7 @@
 # Programming Language Interpreter in Python
 
+[![tests](https://github.com/Theo-Lake/Predictive-Recursive-Descent-Parser/actions/workflows/tests.yml/badge.svg)](https://github.com/Theo-Lake/Predictive-Recursive-Descent-Parser/actions/workflows/tests.yml)
+
 A small programming language and its interpreter, written from scratch in Python. Programs have variables, arithmetic, `while` loops and `print`, and the interpreter reads a program file, checks it and runs it.
 
 Under the hood it has a hand-written lexer, a predictive recursive descent parser that builds a syntax tree, and a tree-walking interpreter. Every error in a program is reported with its line and column.
@@ -39,7 +41,7 @@ $ python3 -m whilelang examples/fibonacci.wl
 Errors point to the exact place in the program:
 
 ```console
-$ cat total.wl
+$ cat examples/undefined_variable.wl
 _total = 0;
 _i = 1;
 while (_i <= 4) {
@@ -48,10 +50,10 @@ while (_i <= 4) {
 }
 print(_total / _zero);
 
-$ python3 -m whilelang total.wl
+$ python3 -m whilelang examples/undefined_variable.wl
 Runtime error on line 7, column 16: variable '_zero' is used before it is assigned
 
-$ python3 -m whilelang --check total.wl
+$ python3 -m whilelang --check examples/undefined_variable.wl
 ok
 
 $ python3 -m whilelang --check testCases/e/E02.txt
@@ -61,11 +63,11 @@ Syntax error on line 4, column 13: unexpected character '>'
 `--ast` prints the syntax tree. The tree shows that `*` is applied before `+`:
 
 ```console
-$ cat precedence.wl
+$ cat examples/precedence.wl
 _x = 1 + 2 * 3;
 print(_x);
 
-$ python3 -m whilelang --ast precedence.wl
+$ python3 -m whilelang --ast examples/precedence.wl
 Program
   Assign _x
     BinaryOp +
@@ -89,7 +91,7 @@ The exit status is 0 on success and 1 on any error. Error messages go to standar
 
 `pip install .` also installs a `whilelang` command that does the same thing.
 
-The [`examples`](examples) folder has three programs: `factorial.wl` (20!), `fibonacci.wl` (the first 10 Fibonacci numbers) and `primes.wl` (the primes below 30).
+The [`examples`](examples) folder has three programs: `factorial.wl` (20!), `fibonacci.wl` (the first 10 Fibonacci numbers) and `primes.wl` (the primes below 30). It also has the two demo programs above: `undefined_variable.wl` and `precedence.wl`.
 
 To run the tests:
 
